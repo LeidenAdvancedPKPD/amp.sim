@@ -23,12 +23,12 @@ nmlistblock <- function(dollmodel){
     }else{
       ret  <- lapply(dollmodel[[blck]],function(x){
         type <- ""
-        xnc  <- sub(";.*","",x) # strip comments for accurate obtaining type of line
+        xnc  <- trimws(sub(";.*","",x)) # strip comments for accurate obtaining type of line
         if(grepl("=",xnc)) type <- "formula"
         if(grepl("A_0\\([[:digit:]]*\\)",xnc)) type <- "init"
-        if(grepl("IF\\(|IF[[:blank:]]*\\(|ENDIF|ELSE IF|ELSE$|END IF$",xnc)) type <- "controlflow"
+        if(grepl("(^|[^[:alnum:]_])(IF|ELSE[[:blank:]]*IF|ELSEIF)[[:blank:]]*\\(|(^|[^[:alnum:]_])(ENDIF|END[[:blank:]]*IF|ELSE)$",xnc,ignore.case=TRUE)) type <- "controlflow"
         #if(grepl("IF\\(|IF[[:blank:]]*\\(",xnc) & grepl("=",xnc)) type <- "control+formula"
-        if(grepl("IF\\(|IF[[:blank:]]*\\(",xnc) & grepl("(?<![=])=(?![=])",xnc, perl=TRUE)) type <- "control+formula"
+        if(grepl("^IF[[:blank:]]*\\(",xnc,ignore.case=TRUE) & grepl("(?<![=<>!/])=(?![=])",xnc, perl=TRUE)) type <- "control+formula"
         # Take into account verbatim starting with " handle is at a comment for now
         if(grepl("^;",trimws(x)))  type <- "comment"
         if(grepl("^\"",trimws(x))) type <- "comment"
@@ -37,7 +37,7 @@ nmlistblock <- function(dollmodel){
         comm  <- ifelse(length(comm)>1,paste(comm[2:length(comm)],collapse=";"),"")
         if(grepl("^\"",trimws(x))) comm <- paste(x, "-- verbatim code commented by amp.sim")
         cntrl <- ""
-        if(type=="controlflow")     cntrl <- gsub(";.*","",x)
+        if(type=="controlflow")     cntrl <- trimws(gsub(";.*","",x))
         if(type=="control+formula"){
           clbr  <- pos_clpar(xnc) 
           cntrl <- substr(xnc,1,clbr)
@@ -49,7 +49,7 @@ nmlistblock <- function(dollmodel){
           LHS   <- gsub("=.*","",xnc)
           #LHS   <- gsub("IF.*\\(.*\\)","",LHS)
           LHS   <- trimws(LHS)
-          RHS   <- gsub(".*=","",xnc)
+          RHS   <- sub(".*?=","",xnc)
           RHS   <- gsub("ERR(\\([[:digit:]]*\\))","EPS\\1",RHS) # Make sure residual is always coded as EPS
         }else{
           LHS <- RHS <- ""

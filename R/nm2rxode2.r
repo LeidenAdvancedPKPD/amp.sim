@@ -30,7 +30,7 @@ nm2rxode2 <- function(lstblock,model,ext=NULL,out=NULL,control=""){ # ,mod_retur
         rets <- ""
       }else{
         if(grepl("controlflow",x$type)){
-          rets <- x$cntrl
+          rets <- convert_nmsyntax(x$cntrl,type="rxode2")
           if(x$comm!="") rets <- paste0(rets,"#",x$comm)
         }else{
           if(grepl("DADT\\(.*\\)",x$orig)) x$LHS <- sub("DADT\\(","d/dt(A",x$LHS)
@@ -38,10 +38,10 @@ nm2rxode2 <- function(lstblock,model,ext=NULL,out=NULL,control=""){ # ,mod_retur
           rets  <- paste(x$LHS,"=",x$RHS)
           if(x$type=="init")  rets <- ""
           rets <- paste(rets,";")
-          if(x$comm!="") rets <- paste(rets,"#",x$comm)
           if(x$type=="control+formula") rets <- paste(x$cntrl,rets)
+          rets <- convert_nmsyntax(rets,type="rxode2")
+          if(x$comm!="") rets <- paste(rets,"#",x$comm)
         }
-        rets <- convert_nmsyntax(rets,type="rxode2")
       }
       rets
     })

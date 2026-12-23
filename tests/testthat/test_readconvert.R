@@ -335,4 +335,70 @@ test_that("convert_nonmem returns the correctly tranformed model", {
   expect_message(convert_nonmem(paste0(tdir,"/testmodel.mod"),control="console",out=paste0(tdir,"/testcontrol"),overwrite=TRUE, verbose=TRUE))
 })
 
+test_that("convert_nonmem handles ICALL and Fortran inequality operators", {
+  expect_equal(
+    convert_nmsyntax("IF(ICALL/=4.AND.DV.LT.LOQ) W = 1"),
+    "if(ICALL != 4 & DV < LOQ) W = 1"
+  )
+
+  mdl_cf <- c(
+    "$PK",
+    "IF(ICALL/=4) THEN",
+    "  V2 = 1",
+    "ELSE IF(ICALL<=2) THEN",
+    "  V2 = 2",
+    "ELSE ; simulation",
+    "  V2 = 3",
+    "ENDIF"
+  )
+  lst_cf <- nmlistblock(get_nmblock(mdl_cf, "PK"))
+  expect_equal(lst_cf$PK[[2]]$type, "controlflow")
+  expect_equal(lst_cf$PK[[4]]$type, "controlflow")
+  expect_equal(lst_cf$PK[[6]]$type, "controlflow")
+  expect_equal(lst_cf$PK[[8]]$type, "controlflow")
+  expect_equal(get_parmvar(lst_cf), "ICALL")
+
+  mdl <- c(
+    "$PROB icall test",
+    "$MODEL COMP=(ABS) COMP=(CENTRAL)",
+    "$PK",
+    "V2 = THETA(1)",
+    "$DES",
+    "DADT(1) = -A(1)",
+    "DADT(2) = A(1)",
+    "$ERROR",
+    "IPRED = A(2)/V2",
+    "W = SQRT(THETA(1)*IPRED*IPRED)",
+    "IF(W.LE.0.000001) W=0.000001 ; protects from dividing by 0",
+    "LOQ = 0.1",
+    "IF(ICALL/=4.AND.DV.LT.LOQ)  W = SQRT(THETA(1)*IPRED*IPRED + LOQ*LOQ)",
+    "IRES = IPRED-DV",
+    "IWRES = IRES/W",
+    "Y = IPRED+W*ERR(1)",
+    "IF(ICALL==4.AND.Y.LE.0) Y=0.000001 ; imputes simulated values <=0 to aid generation of VPCs",
+    "A1=A(1)",
+    "A2=A(2)",
+    "$THETA 1",
+    "$OMEGA 0.1",
+    "$SIGMA 0.1"
+  )
+  tdir <- tempdir()
+  modf <- paste0(tdir, "/icall_test.mod")
+  writeLines(mdl, modf)
+
+  cntrl_mrg <- convert_nonmem(modf, control = "string", out = paste0(tdir, "/icall_mrg"), overwrite = TRUE, verbose = FALSE)
+  mod_mrg <- readLines(paste0(tdir, "/icall_mrg.cpp"))
+  expect_true(any(grepl("if\\(ICALL != 4 & DV < LOQ\\)", mod_mrg)))
+  expect_true(any(grepl("if\\(ICALL==4 & Y <= 0\\)", mod_mrg)))
+  expect_true(any(grepl("ICALL = -999", cntrl_mrg)))
+
+  convert_nonmem(modf, control = "string", out = paste0(tdir, "/icall_rx"), overwrite = TRUE, type_return = "rxode2", verbose = FALSE)
+  mod_rx <- readLines(paste0(tdir, "/icall_rx.r"))
+  expect_true(any(grepl("if\\(ICALL != 4 & DV < LOQ\\)", mod_rx)))
+
+  expect_no_warning(
+    convert_nonmem(modf, control = "string", out = paste0(tdir, "/icall_des"), overwrite = TRUE, type_return = "deSolve", verbose = FALSE)
+  )
+})
+
 
