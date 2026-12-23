@@ -31,7 +31,7 @@ nm2mrgsolve <- function(lstblock,model,ext=NULL,mod_return=NULL,out=NULL){
         rets <- ""
       }else{
         if(grepl("controlflow",x$type)){
-          rets <- x$cntrl
+          rets <- convert_nmsyntax(x$cntrl,type="mrgsolve")
           if(x$comm!="") rets <- paste0(rets,"//",x$comm)
         }else{
           #if(grepl("A[[:digit:]]+$",x$LHS) & grepl("A\\([[:digit:]]+\\)$",trimws(x$RHS))){
@@ -50,10 +50,10 @@ nm2mrgsolve <- function(lstblock,model,ext=NULL,mod_return=NULL,out=NULL){
           if(x$type=="init")  rets <- ""
           rets <- conv_pow(rets)
           rets <- paste(rets,";")
-          if(x$comm!="") rets <- paste(rets,"//",x$comm)
           if(x$type=="control+formula") rets <- paste(x$cntrl,rets)
+          rets <- convert_nmsyntax(rets,type="mrgsolve")
+          if(x$comm!="") rets <- paste(rets,"//",x$comm)
         }
-        rets <- convert_nmsyntax(rets,type="mrgsolve")
       }
       rets
     })

@@ -31,19 +31,19 @@ nm2deSolve <- function(lstblock,model,ext=NULL,mod_return=NULL,out=NULL,control=
         rets <- ""
       }else{
         if(grepl("controlflow",x$type)){
-          rets <- x$cntrl
+          rets <- convert_nmsyntax(x$cntrl,type="deSolve")
           if(x$comm!="") rets <- paste0(rets,"#",x$comm)
         }else{
           #if(grepl("DADT\\(.*\\)",x$orig)) x$LHS <- sub("DADT\\(","d/dt(A",x$LHS)
           #x$RHS <- par_delete(x$RHS)
           rets  <- paste(x$LHS,"=",x$RHS)
-          rets <- gsub("="," <- ",rets)
+          rets <- sub("="," <- ",rets)
           if(x$type=="init")  rets <- ""
-          if(x$comm!="") rets <- paste(rets,"#",x$comm)
           if(x$type=="control+formula") rets <- paste(x$cntrl,rets)
           rets <- par_delete(rets)
+          rets <- convert_nmsyntax(rets,type="deSolve")
+          if(x$comm!="") rets <- paste(rets,"#",x$comm)
         }
-        rets <- convert_nmsyntax(rets,type="deSolve")
       }
       rets
     })

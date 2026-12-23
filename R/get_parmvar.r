@@ -28,9 +28,15 @@ get_parmvar <- function(lstblock,returnall=FALSE){
     if(allvars[[i]]$type=="controlflow"){
       # if(!grepl("ELSE|END IF|ENDIF",allvars[[i]]$cntrl))  rhsvars <- all.vars(parse(text=paste(gsub(".*if","if",convert_nmsyntax(allvars[[i]]$cntrl)),"}")))
       # The preceding line has issues in case if is also in the name (e.g. IF(CMedif.GT.0)), because a controlflow always start with if we do not need the gsub
-      if(!grepl("ELSE|END IF|ENDIF",allvars[[i]]$cntrl))  rhsvars <- all.vars(parse(text=paste(convert_nmsyntax(allvars[[i]]$cntrl),"}")))
+      if(grepl("^(ELSE|END[[:blank:]]*IF|ENDIF)$",trimws(allvars[[i]]$cntrl),ignore.case=TRUE)){
+        rhsvars <- character(0)
+      }else if(grepl("^ELSE[[:blank:]]*IF|^ELSEIF",trimws(allvars[[i]]$cntrl),ignore.case=TRUE)){
+        rhsvars <- all.vars(parse(text=paste(sub("^\\}[[:blank:]]*else[[:blank:]]*","",convert_nmsyntax(allvars[[i]]$cntrl)),"}")))
+      }else{
+        rhsvars <- all.vars(parse(text=paste(convert_nmsyntax(allvars[[i]]$cntrl),"}")))
+      }
     }else if(allvars[[i]]$type=="control+formula"){
-      rhsvars  <- c(all.vars(parse(text=allvars[[i]]$RHS)),all.vars(parse(text=paste(convert_nmsyntax(allvars[[i]]$cntrl),"{}"))))
+      rhsvars  <- c(all.vars(parse(text=convert_nmsyntax(allvars[[i]]$RHS))),all.vars(parse(text=paste(convert_nmsyntax(allvars[[i]]$cntrl),"{}"))))
     }else{
       rhsvars   <- all.vars(parse(text=convert_nmsyntax(allvars[[i]]$RHS)))
     }
